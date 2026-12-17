@@ -1,69 +1,129 @@
-# MindMirror 心境
+# MindMirror 心境｜CBT 社交媒体反思 Agent 与八天对话练习
 
-独立 Web 项目。基于用户提供的 CHI 初稿第 3.2–3.4 节及访谈结果、讨论组织八天流程：首次引导、六天每日反思、第八天总结。对话由服务端通过火山方舟调用 DeepSeek-V4.1-Flash 经济版，读取 `knowledge.json` 中的 CBT 工具说明，并依据用户的自动想法选择证据探测器、可能性放大镜或视角转换。
+**MindMirror（心境）** 是一个基于认知行为疗法（CBT）理念的八天社交媒体反思 Web Agent 原型，面向希望理解并调整社交媒体使用习惯的年轻用户。项目使用原生 HTML、CSS、JavaScript 与 Node.js，通过火山方舟 DeepSeek 模型完成多角色对话编排，支持每日反思、CBT 工具选择、阶段推进和历史旅程保存。
 
-**[阅读完整案例](https://yyyyskbfxx.github.io/AI-Demo/mindmirror-project.html)** · [查看最新版对话界面](https://yyyyskbfxx.github.io/AI-Demo/mindmirror.html#session)
+**English:** MindMirror is a CBT-informed, eight-day social-media reflection web agent prototype. It combines a three-role DeepSeek workflow, guided daily conversations, and local journey history. MindMirror is a self-help interaction prototype, not a medical device, diagnostic tool, crisis service, or clinically validated treatment.
 
-## 产品定位
+**[阅读产品案例](https://yyyyskbfxx.github.io/AI-Demo/mindmirror-project.html)** · **[查看静态对话界面](https://yyyyskbfxx.github.io/AI-Demo/mindmirror.html#session)** · **[阅读技术架构](ARCHITECTURE.md)**
 
-心境面向希望重新理解社交媒体使用习惯的年轻人。屏幕时间只能告诉用户“用了多久”，对话式反思则从一次具体情境出发，梳理情绪、自动想法与可能的替代解释。产品将八天练习拆成轻量的每日任务，并允许用户按自己的节奏结束或继续当天对话。
+> 项目状态：可运行的个人反思 Agent 原型，尚未验证长期使用效果。README 更新于 2026-12-17。
 
-## Vibe coding 与实现判断
+## 项目概览
 
-先把阶段目标、会话状态、工具选择和历史记录定义为明确的产品流程，再用原生 HTML、CSS、JavaScript 与 Node.js 实现。界面强调即时显示已发送消息、清晰呈现生成状态和可回看的日期记录；服务端处理模型调用与本地数据保存。当前版本是可运行的个人反思 Agent 原型，尚未验证长期使用效果。
+| 项目 | 说明 |
+| --- | --- |
+| 目标用户 | 希望反思社交媒体使用习惯的年轻用户 |
+| 核心任务 | 从具体使用情境出发，识别情绪、自动想法与其他可能解释 |
+| 练习周期 | 第 1 天引导，第 2–7 天每日反思，第 8 天回顾 |
+| CBT 工具 | 证据探测器、可能性放大镜、视角转换 |
+| 技术栈 | 原生 HTML、CSS、JavaScript、Node.js 18+ |
+| 模型接入 | 火山方舟 Chat API，默认示例为 DeepSeek-V4.1-Flash 经济版 |
+| 数据保存 | 本地 Node 服务在 `data/` 中按匿名浏览器 Cookie 保存 JSON 记录 |
+| 输入方式 | 文字对话，不调用音频模型 |
 
-每条消息由三个独立的 DeepSeek 角色协作：情境理解、CBT 策略、对话整合。前两个角色并行分析，第三个角色生成唯一可见回复；这会比单次模型调用消耗更多 Token。当前项目只提供文字输入，不调用音频模型。
+## MindMirror 如何工作
 
-初稿第 3.2 节规定第 1 天约 10 分钟，第 2—7 天每天完成一次反思，第 8 天回顾；第 3.3 节在形成更平衡的新想法后结束当次认知重构。初稿未规定对话轮数。Web 版本没有固定轮次上限：第 1 天先做自我介绍、轻松了解社交媒体使用的好处与困扰，在用户自己选定小目标后结束；用户也可随时点“结束今天”，系统保存历史并给一句小结。已结束的当天可点“继续今天”恢复对话。
+1. **理解具体情境。** 用户从一次真实的社交媒体使用经历开始，而不是只记录屏幕时长。
+2. **识别想法与情绪。** 每日对话围绕使用时长、关键时刻、自动想法和可能的替代解释展开。
+3. **选择合适的 CBT 工具。** 自我否定或非黑即白可进入证据探测器；揣测他人想法可探索其他解释；自责或人际视角局限可尝试视角转换。
+4. **由用户决定节奏。** 用户可以结束或继续当天对话，也可以开启新旅程并回看历史记录。
+5. **保存每日状态。** 服务端以 Asia/Shanghai 日期计算八天阶段，保存当天消息、工具状态、完成状态和时间戳。
+
+## 三角色 Agent 架构
+
+每条用户消息最多触发三次模型调用：
+
+- **情境理解角色：**概括具体经历、情绪和当前诉求，不直接回复用户。
+- **CBT 策略角色：**从资料库选择一项工具和一个低负担的下一步。
+- **对话整合角色：**读取用户原话、近期对话及两份内部分析，生成唯一可见回复并决定焦点、工具状态和阶段推进。
+
+前两个角色并行执行；即使内部分析失败，整合角色仍会依据用户原话生成回复。多角色编排有助于分离理解与策略判断，但也会增加 Token 消耗和等待时间。详细状态设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，提示词与模型调用见 [`server.mjs`](server.mjs)，前端交互见 [`app.js`](app.js)。
+
+## 公开预览与实时模型版的区别
+
+| 能力 | 静态界面预览 | 本仓库 Node 服务 |
+| --- | --- | --- |
+| 查看最新版界面 | 支持 | 支持 |
+| 实时 DeepSeek 对话 | 不支持 | 配置方舟 API Key 后支持 |
+| 八天阶段与每日状态 | 静态展示 | 支持 |
+| 历史旅程保存 | 不保存 | 保存在本机 `data/` |
+| 无模型 Key 时的行为 | 可浏览静态内容 | 输入框不可用，不伪造理解用户的固定回复 |
 
 ## 页面设计与功能
 
-以下界面截自本仓库最新版运行中的 Node 页面，点击图片可查看完整尺寸。第二张使用全新的虚构示例输入与实际模型回复，不包含已有用户对话。
+以下界面截自本仓库运行中的 Node 页面，点击图片可查看完整尺寸。对话截图使用虚构示例输入与实际模型回复，不包含已有用户对话。
 
-### ① 八天旅程
+### 八天旅程与阶段入口
 
-<p align="center"><a href="images/journey-home.png"><img src="images/journey-home.png" alt="心境最新版旅程首页：阶段与当天入口" width="780"></a></p>
+<p align="center"><a href="images/journey-home.png"><img src="images/journey-home.png" alt="MindMirror 心境的八天旅程首页显示当前阶段、日期和继续练习入口" width="780"></a></p>
 
 - **旅程首页：**呈现当前天数、日期和继续练习入口。
-- **阶段说明：**第 1 天引导、第 2—7 天反思、第 8 天回顾。
+- **阶段说明：**第 1 天引导、第 2–7 天反思、第 8 天回顾。
+- **历史对话：**按旅程和日期查看记录；开启新对话不会读取旧旅程内容。
 
-### ② 每日对话与 CBT 引导
+### 每日对话与 CBT 引导
 
-<p align="center"><a href="images/daily-conversation.png"><img src="images/daily-conversation.png" alt="心境最新版对话页：引导进度、工具状态与示例回复" width="780"></a></p>
+<p align="center"><a href="images/daily-conversation.png"><img src="images/daily-conversation.png" alt="MindMirror 心境的每日对话页显示引导进度、CBT 工具状态和模型回复" width="780"></a></p>
 
 - **左侧引导：**显示对话焦点、阶段进度与 CBT 工具状态。
-- **主对话区：**用户消息发送后立即出现，随后显示生成状态与模型回复；支持结束或继续当天练习。
+- **主对话区：**用户消息发送后立即出现，随后显示生成状态与模型回复。
+- **当日控制：**支持结束今天、继续今天和开启新对话。
 
-## 启动
+## 快速开始
 
-需要 Node.js 18 或更高版本。复制 `.env.example` 为 `.env`。在[火山方舟 API Key 管理](https://ark.volcengine.com/region:cn-beijing/apikey)创建 Key，并在[开通管理](https://ark.volcengine.com/region:cn-beijing/endpoint)确认模型已开通。可查看[安心体验模式](https://docs.volcengine.com/docs/ark/activation-management?lang=zh)，用免费额度测试。将 Key 填进本机 `.env` 的 `ARK_API_KEY`，然后运行：
+需要 **Node.js 18 或更高版本**。项目无第三方运行依赖，不需要安装前端框架。
 
 ```bash
+git clone https://github.com/YYYYskbfxx/MindMirror-Web-Agent.git
+cd MindMirror-Web-Agent
+cp .env.example .env
 npm start
 ```
 
-打开 `http://127.0.0.1:5201`。不配置模型密钥时，服务端不会生成假装理解用户的固定回复，输入框会保持不可用。不要把 `.env` 提交到 GitHub。
+Windows 用户可手动复制 `.env.example` 为 `.env`。打开 `http://127.0.0.1:5201`。
 
-`.env.example` 提供北京地域的方舟接口和示例模型 ID：
+在 [火山方舟 API Key 管理](https://ark.volcengine.com/region:cn-beijing/apikey)创建 Key，并在[开通管理](https://ark.volcengine.com/region:cn-beijing/endpoint)确认模型已开通，然后填写 `.env`：
 
 ```dotenv
-ARK_API_KEY=你创建的火山方舟API密钥
+ARK_API_KEY=你的火山方舟_API_Key
 ARK_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
 ARK_MODEL=deepseek-v4-1-flash-economy-261017
 PORT=5201
 HOST=127.0.0.1
 ```
 
-若控制台开通的是别的模型，或要求填写推理接入点 ID，请把 `ARK_MODEL` 改成控制台显示的准确值。保存 `.env` 后重新运行 `npm start`，再刷新网页。网页输入框只输入练习内容；API Key 始终留在服务端，不能填进网页或提交到 GitHub。方舟接口格式见[官方兼容说明](https://docs.volcengine.com/docs/ark/compatible-with-openai-sdk?lang=zh)，可用模型以[官方列表](https://docs.volcengine.com/docs/ark/model-list?lang=zh)和你账号的控制台为准。
+如果账号使用其他模型或推理接入点，请将 `ARK_MODEL` 改为控制台提供的准确 ID。保存后重启服务。接口格式见[火山方舟 OpenAI 兼容说明](https://docs.volcengine.com/docs/ark/compatible-with-openai-sdk?lang=zh)，可用模型以[官方模型列表](https://docs.volcengine.com/docs/ark/model-list?lang=zh)和账号控制台为准。
 
-## 时间与记录
+**不要提交 `.env`。** API Key 只应由服务端读取，不能写入网页、仓库或聊天消息。
 
-服务端在 `data/` 中按匿名浏览器 Cookie 保存多段独立旅程、开始日期、每日消息、当前步骤、选用工具和完成状态；每条消息带时间戳。以 Asia/Shanghai 日期计算第几天，同一日期继续上次会话，次日自动进入新阶段。点击“开启新对话”会立即从第一天重新开始，原对话可在“历史对话”中按旅程和日期查看；新对话不会读取旧旅程内容。八天之后保持第八天总结页面。清理浏览器 Cookie 会失去原记录的访问入口；换设备不会自动同步。
+## 数据、隐私与安全边界
 
-## 资料库
+- `data/` 保存敏感的个人反思内容，不应提交或公开。清理浏览器 Cookie 会失去原记录访问入口，换设备不会自动同步。
+- 正式公开部署前，需要受控数据库、明确用户身份、访问控制、数据删除机制和模型用量限制。
+- MindMirror 不是心理治疗、诊断或紧急支持服务，不承诺疗效。项目包含针对部分自伤关键词的暂停提示，但不能替代专业评估或危机干预。
+- 项目依据项目方提供的研究初稿第 3.2–3.4 节及访谈、讨论组织流程；尚未取得原系统完整 Prompt，因此不能声称与原 Agent 完全一致。
+- CBT 工具资料记录于 [`knowledge.json`](knowledge.json)，参考 [NHS 思维记录练习](https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/thought-record/)与 [CCI Thought Diary 资源](https://cci.health.wa.gov.au/Resources/For-Clinicians/Anxiety)。
 
-`knowledge.json` 是现阶段的可调用资料：包含 CHI 初稿定义的八天流程、证据探测器、可能性放大镜，以及访谈与讨论中写到的视角转换；同时记录 [NHS 思维记录练习](https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/thought-record/) 和 [CCI Thought Diary 资源](https://cci.health.wa.gov.au/Resources/For-Clinicians/Anxiety)的来源。Agent 每轮收到当前阶段与资料内容。后续若补充论文附件中的完整系统 Prompt 和工具表，再逐条扩展工具选择规则。
+## 常见问题 FAQ
 
-## 部署
+### MindMirror 是医疗或心理治疗产品吗？
 
-需要一个可运行 Node 的服务和火山方舟 API Key；不必使用低代码平台。部署时在服务端设置 `HOST=0.0.0.0`、`ARK_API_KEY`、`ARK_BASE_URL`、`ARK_MODEL`。`data/` 保存了敏感的个人反思内容，正式对外部署前应改用受控数据库、明确用户身份与删除机制，并对模型接口设置用量限制。当前版本适合本机开发，不应把带真实用户记录的 `data/` 公开。
+不是。MindMirror 是基于 CBT 理念的个人反思交互原型，不进行诊断、不提供治疗，也没有经过临床效果验证。
+
+### 公开预览会保存我的对话吗？
+
+不会。公开链接是静态界面预览。只有运行本仓库的 Node 服务后，对话和旅程状态才会保存到本机 `data/`。
+
+### 为什么一轮对话最多调用三次模型？
+
+情境理解和 CBT 策略两个角色先并行分析，对话整合角色再生成用户可见回复。这种架构让任务分工更清楚，但成本和延迟高于单模型调用。
+
+### 没有 API Key 可以体验吗？
+
+可以查看公开静态界面和本地页面，但不能进行实时模型对话。未配置 Key 时，Node 版会禁用输入框，不会生成假装理解用户的固定回复。
+
+## 相关项目
+
+- [AI-Demo 产品原型作品集](https://github.com/YYYYskbfxx/AI-Demo)
+- [Research Copilot：证据可追溯的用户研究工作台](https://github.com/YYYYskbfxx/Research-Copilot)
+- [Tripwise：旅行路线规划与行中 Plan B 原型](https://github.com/YYYYskbfxx/Tripwise)
