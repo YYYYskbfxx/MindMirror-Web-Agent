@@ -24,7 +24,7 @@ const introductions = {
   daily: '今天我们从一次具体的使用经历开始。你今天大约使用了多长时间的社交媒体？',
   8: '今天一起回顾这段练习。过去一周，哪一次社交媒体使用经历给你留下的印象最深？'
 };
-const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8' };
+const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8' };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
 const elapsed = (a,b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 const dayFor = (record) => Math.min(8, Math.max(1, elapsed(record.startedOn,today()) + 1));
@@ -177,7 +177,7 @@ async function handle(req,res) {
     return json(res,404,{error:'Not found'});
   }
   const file=pathname==='/'?'index.html':pathname.slice(1);
-  if(!['index.html','styles.css','app.js'].includes(file))return json(res,404,{error:'Not found'});
+  if(!['index.html','styles.css','app.js','mind-scene.mjs','vendor/three.module.js','vendor/three.core.js'].includes(file))return json(res,404,{error:'Not found'});
   const body=await readFile(path.join(root,file));res.writeHead(200,{'content-type':mime[path.extname(file)],'cache-control':'no-store'});res.end(body);
 }
 http.createServer((req,res)=>{handle(req,res).catch(error=>json(res,500,{error:'服务暂时不可用'}));}).listen(port,host,()=>console.log(`MindMirror ready at http://${host}:${port}`));

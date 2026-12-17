@@ -20,7 +20,7 @@
     <main>
       <header class="topbar"><a href="#home">MindMirror</a></header>
       <section id="home" class="page active">
-        <div class="hero"><p class="eyebrow">A GUIDED REFLECTION JOURNEY</p><h1>从一次刷手机的时刻，<br><em>看见想法与情绪。</em></h1><p>用八天的引导式对话，练习回顾情境、识别自动想法，并探索新的理解方式。</p><button class="primary" id="start">继续今天的练习 <span>→</span></button></div>
+        <div class="hero"><div class="hero-scene" id="mind-scene" aria-hidden="true"></div><p class="eyebrow">A GUIDED REFLECTION JOURNEY</p><h1>从一次刷手机的时刻，<br><em>看见想法与情绪。</em></h1><p>用八天的引导式对话，练习回顾情境、识别自动想法，并探索新的理解方式。</p><button class="primary" id="start">继续今天的练习 <span>→</span></button></div>
         <div class="overview"><article><b>01</b><h2>引导与目标</h2><p>认识想法、情绪与行为之间的关系，梳理社交媒体使用的利弊。</p></article><article><b>02—07</b><h2>每日反思</h2><p>从当天的关键时刻出发，使用 CBT 工具探索自动想法。</p></article><article><b>08</b><h2>总结巩固</h2><p>回顾已练习的方法，为今后的自我观察留下提示。</p></article></div>
       </section>
       <section id="session" class="page">
@@ -31,6 +31,7 @@
       <section id="insights" class="page"><div class="section-head"><div><p class="eyebrow">RESEARCH & DATA</p><h1>研究与数据</h1><p>后续加入研究方法、样本与结果展示，并清楚区分论文研究和当前 Web 原型。</p></div></div><div class="placeholder"><span>✳</span><h2>数据分析展示位</h2><p>这一阶段先完成 Agent 结构和交互。研究数据与图表将在核对论文结果后加入。</p><a href="#home">返回首页 →</a></div></section>
     </main>
   </div>
+  <script type="module" src="mind-scene.mjs"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -2,11 +2,11 @@
 
 # MindMirror 心境｜CBT 社交媒体反思 Agent 与八天对话练习
 
-**MindMirror（心境）** 是一个基于认知行为疗法（CBT）理念的八天社交媒体反思 Web Agent 原型，面向希望理解并调整社交媒体使用习惯的年轻用户。项目使用原生 HTML、CSS、JavaScript 与 Node.js，通过火山方舟 DeepSeek 模型完成多角色对话编排，支持每日反思、CBT 工具选择、阶段推进和历史旅程保存。
+<strong>MindMirror（心境）</strong> 是一个基于认知行为疗法（CBT）理念的八天社交媒体反思 Web Agent 原型，面向希望理解并调整社交媒体使用习惯的年轻用户。项目使用原生 HTML、CSS、JavaScript 与 Node.js，通过火山方舟 DeepSeek 模型完成多角色对话编排，支持每日反思、CBT 工具选择、阶段推进和历史旅程保存。
 
-**English:** MindMirror is a CBT-informed, eight-day social-media reflection web agent prototype. It combines a three-role DeepSeek workflow, guided daily conversations, and local journey history. MindMirror is a self-help interaction prototype, not a medical device, diagnostic tool, crisis service, or clinically validated treatment.
+<strong>English:</strong> MindMirror is a CBT-informed, eight-day social-media reflection web agent prototype. It combines a three-role DeepSeek workflow, guided daily conversations, and local journey history. MindMirror is a self-help interaction prototype, not a medical device, diagnostic tool, crisis service, or clinically validated treatment.
 
-**[阅读产品案例](https://yyyyskbfxx.github.io/AI-Demo/mindmirror-project.html)** · **[查看静态对话界面](https://yyyyskbfxx.github.io/AI-Demo/mindmirror.html#session)** · **[阅读技术架构](ARCHITECTURE.md)**
+<strong>[阅读产品案例](https://yyyyskbfxx.github.io/AI-Demo/mindmirror-project.html)</strong> · <strong>[查看静态对话界面](https://yyyyskbfxx.github.io/AI-Demo/mindmirror.html#session)</strong> · <strong>[阅读技术架构](ARCHITECTURE.md)</strong>
 
 > 项目状态：可运行的个人反思 Agent 原型，尚未验证长期使用效果。README 更新于 2026-12-17。
 
@@ -23,21 +23,27 @@
 | 数据保存 | 本地 Node 服务在 `data/` 中按匿名浏览器 Cookie 保存 JSON 记录 |
 | 输入方式 | 文字对话，不调用音频模型 |
 
+## Three.js 动态视觉与可访问性
+
+首页使用随仓库本地打包的 Three.js 0.187.0 渲染“思绪星点与连接”：星点缓慢浮动，核心几何体轻微呼吸，指针移动时产生柔和视差。核心对话和表单仍使用可访问的 DOM，而不是改成全 3D 界面。
+
+系统遵循 `prefers-reduced-motion`；用户要求减少动态效果时只渲染静态画面。WebGL 不可用时场景会自动隐藏，不影响八天练习、历史记录或风险暂停流程。Three.js MIT 许可证见 [`vendor/THREE-LICENSE.txt`](vendor/THREE-LICENSE.txt)。
+
 ## MindMirror 如何工作
 
-1. **理解具体情境。** 用户从一次真实的社交媒体使用经历开始，而不是只记录屏幕时长。
-2. **识别想法与情绪。** 每日对话围绕使用时长、关键时刻、自动想法和可能的替代解释展开。
-3. **选择合适的 CBT 工具。** 自我否定或非黑即白可进入证据探测器；揣测他人想法可探索其他解释；自责或人际视角局限可尝试视角转换。
-4. **由用户决定节奏。** 用户可以结束或继续当天对话，也可以开启新旅程并回看历史记录。
-5. **保存每日状态。** 服务端以 Asia/Shanghai 日期计算八天阶段，保存当天消息、工具状态、完成状态和时间戳。
+1. <strong>理解具体情境。</strong> 用户从一次真实的社交媒体使用经历开始，而不是只记录屏幕时长。
+2. <strong>识别想法与情绪。</strong> 每日对话围绕使用时长、关键时刻、自动想法和可能的替代解释展开。
+3. <strong>选择合适的 CBT 工具。</strong> 自我否定或非黑即白可进入证据探测器；揣测他人想法可探索其他解释；自责或人际视角局限可尝试视角转换。
+4. <strong>由用户决定节奏。</strong> 用户可以结束或继续当天对话，也可以开启新旅程并回看历史记录。
+5. <strong>保存每日状态。</strong> 服务端以 Asia/Shanghai 日期计算八天阶段，保存当天消息、工具状态、完成状态和时间戳。
 
 ## 三角色 Agent 架构
 
 每条用户消息最多触发三次模型调用：
 
-- **情境理解角色：**概括具体经历、情绪和当前诉求，不直接回复用户。
-- **CBT 策略角色：**从资料库选择一项工具和一个低负担的下一步。
-- **对话整合角色：**读取用户原话、近期对话及两份内部分析，生成唯一可见回复并决定焦点、工具状态和阶段推进。
+- <strong>情境理解角色：</strong>概括具体经历、情绪和当前诉求，不直接回复用户。
+- <strong>CBT 策略角色：</strong>从资料库选择一项工具和一个低负担的下一步。
+- <strong>对话整合角色：</strong>读取用户原话、近期对话及两份内部分析，生成唯一可见回复并决定焦点、工具状态和阶段推进。
 
 前两个角色并行执行；即使内部分析失败，整合角色仍会依据用户原话生成回复。多角色编排有助于分离理解与策略判断，但也会增加 Token 消耗和等待时间。详细状态设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，提示词与模型调用见 [`server.mjs`](server.mjs)，前端交互见 [`app.js`](app.js)。
 
@@ -59,21 +65,21 @@
 
 <p align="center"><a href="images/journey-home.png"><img src="images/journey-home.png" alt="MindMirror 心境的八天旅程首页显示当前阶段、日期和继续练习入口" width="780"></a></p>
 
-- **旅程首页：**呈现当前天数、日期和继续练习入口。
-- **阶段说明：**第 1 天引导、第 2–7 天反思、第 8 天回顾。
-- **历史对话：**按旅程和日期查看记录；开启新对话不会读取旧旅程内容。
+- <strong>旅程首页：</strong>呈现当前天数、日期和继续练习入口。
+- <strong>阶段说明：</strong>第 1 天引导、第 2–7 天反思、第 8 天回顾。
+- <strong>历史对话：</strong>按旅程和日期查看记录；开启新对话不会读取旧旅程内容。
 
 ### 每日对话与 CBT 引导
 
 <p align="center"><a href="images/daily-conversation.png"><img src="images/daily-conversation.png" alt="MindMirror 心境的每日对话页显示引导进度、CBT 工具状态和模型回复" width="780"></a></p>
 
-- **左侧引导：**显示对话焦点、阶段进度与 CBT 工具状态。
-- **主对话区：**用户消息发送后立即出现，随后显示生成状态与模型回复。
-- **当日控制：**支持结束今天、继续今天和开启新对话。
+- <strong>左侧引导：</strong>显示对话焦点、阶段进度与 CBT 工具状态。
+- <strong>主对话区：</strong>用户消息发送后立即出现，随后显示生成状态与模型回复。
+- <strong>当日控制：</strong>支持结束今天、继续今天和开启新对话。
 
 ## 快速开始
 
-需要 **Node.js 18 或更高版本**。项目无第三方运行依赖，不需要安装前端框架。
+需要 <strong>Node.js 18 或更高版本</strong>。不需要执行 `npm install` 或安装前端框架；Three.js 已随仓库本地打包。
 
 ```bash
 git clone https://github.com/YYYYskbfxx/MindMirror-Web-Agent.git
@@ -96,7 +102,7 @@ HOST=127.0.0.1
 
 如果账号使用其他模型或推理接入点，请将 `ARK_MODEL` 改为控制台提供的准确 ID。保存后重启服务。接口格式见[火山方舟 OpenAI 兼容说明](https://docs.volcengine.com/docs/ark/compatible-with-openai-sdk?lang=zh)，可用模型以[官方模型列表](https://docs.volcengine.com/docs/ark/model-list?lang=zh)和账号控制台为准。
 
-**不要提交 `.env`。** API Key 只应由服务端读取，不能写入网页、仓库或聊天消息。
+<strong>不要提交 `.env`。</strong> API Key 只应由服务端读取，不能写入网页、仓库或聊天消息。
 
 ## 数据、隐私与安全边界
 
