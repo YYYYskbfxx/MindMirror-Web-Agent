@@ -10,20 +10,20 @@ let sending = false;
 function showPage() { const route=location.hash.slice(1)||'home'; document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===route)); if(route==='history')renderHistory(); }
 function render() {
   const day=state.day, phase=state.phase;
-  $('#journey-count').textContent=`第 ${day} 天 · ${day===1?'引导与目标':day===8?'总结巩固':'每日反思'}`;
+  $('#journey-count').textContent=state.safetyPaused?'练习已暂停':`第 ${day} 天 · ${day===1?'引导与目标':day===8?'总结巩固':'每日反思'}`;
   $('#journey-date').textContent=state.date;
-  $('#journey-progress').textContent=state.done?(day===8?'八天反思已完成。':'今天已结束，明天会自动进入下一天。'):`已记录 ${state.completedDates.length} 次完整练习`;
+  $('#journey-progress').textContent=state.safetyPaused?'常规练习已暂停，准备好后可由你手动恢复。':state.done?(day===8?'八天反思已完成。':'今天已结束，明天会自动进入下一天。'):`已记录 ${state.completedDates.length} 次完整练习`;
   $('#day-kicker').textContent=`第 ${day} 天 · ${state.date}`;
   $('#day-title').textContent=day===1?'引导与目标':day===8?'总结巩固':'每日反思';
-  $('#day-description').textContent=day===1?'先轻松聊聊社交媒体带来的好处与困扰，再由你选择一个想尝试的小目标。':day===8?'回顾这段练习，并复习适合自己的工具。':'从今天的关键时刻出发，逐步探索自动想法。';
-  $('#stage-list').innerHTML=state.done?'<div class="stage done">今天的反思已结束</div>':stageLabels[phase].map((label,i)=>`<div class="stage ${i<state.stage?'done':i===state.stage?'active':''}">${i+1}. ${label}</div>`).join('');
+  $('#day-description').textContent=state.safetyPaused?'当前不会继续常规模型练习。请先照顾即时安全；准备好后，可以点击“继续今天”。':day===1?'先轻松聊聊社交媒体带来的好处与困扰，再由你选择一个想尝试的小目标。':day===8?'回顾这段练习，并复习适合自己的工具。':'从今天的关键时刻出发，逐步探索自动想法。';
+  $('#stage-list').innerHTML=state.safetyPaused?'<div class="stage done">常规练习已暂停</div>':state.done?'<div class="stage done">今天的反思已结束</div>':stageLabels[phase].map((label,i)=>`<div class="stage ${i<state.stage?'done':i===state.stage?'active':''}">${i+1}. ${label}</div>`).join('');
   $('#conversation-focus').textContent=state.focus||'从一件具体经历开始';
   $('#tool-heading').textContent=state.toolStatus==='using'?'正在使用的 CBT 工具':state.toolStatus==='recommended'?'建议尝试的 CBT 工具':'CBT 工具';
   $('#tool-description').textContent=state.tool==='evidence'?'证据探测器：一起查看支持与反驳当前想法的具体证据。':state.tool==='possibility'?'可能性放大镜：一起探索这个情境的其他可能解释。':state.tool==='perspective'?'视角转换：试着把对朋友的理解与善意，也带回自己的情境。':'当你说出一个具体想法，心境会判断是否适合用工具来探索。';
   const list=$('#messages');list.replaceChildren();for(const msg of state.messages){const e=document.createElement('div');e.className=`bubble ${msg.role==='user'?'user':'agent'}`;e.textContent=msg.content;list.append(e);}list.scrollTop=list.scrollHeight;
-  const disabled=state.done||!state.modelReady||sending;$('#message').disabled=disabled;$('#chat-form button[type="submit"]').disabled=disabled;$('#message').placeholder=state.done?'今天的练习已完成，明天再见':state.modelReady?'可以从刚刚发生的一件小事说起…':'模型服务尚未配置，请先按 README 设置服务端密钥';
+  const disabled=state.done||state.safetyPaused||!state.modelReady||sending;$('#message').disabled=disabled;$('#chat-form button[type="submit"]').disabled=disabled;$('#message').placeholder=state.safetyPaused?'常规练习已暂停，准备好后请点击“继续今天”':state.done?'今天的练习已完成，明天再见':state.modelReady?'可以从刚刚发生的一件小事说起…':'模型服务尚未配置，请先按 README 设置服务端密钥';
   $('#end-today').disabled=sending;
-  $('#end-today').textContent=state.done?'继续今天':'结束今天';
+  $('#end-today').textContent=state.done||state.safetyPaused?'继续今天':'结束今天';
 }
 async function renderHistory() {
   if(!state)return;
@@ -54,7 +54,7 @@ async function newConversation() {
 }
 async function endToday(){
   if(!state||sending)return;
-  if(state.done){try{const response=await fetch('/api/reopen',{method:'POST',credentials:'same-origin'});const data=await response.json();if(!response.ok)throw Error(data.error||'无法继续今天的对话');state=data;render();}catch(error){alert(error.message);}return;}
+  if(state.done||state.safetyPaused){try{const response=await fetch('/api/reopen',{method:'POST',credentials:'same-origin'});const data=await response.json();if(!response.ok)throw Error(data.error||'无法继续今天的对话');state=data;render();}catch(error){alert(error.message);}return;}
   sending=true;$('#end-today').disabled=true;$('#chat-form button[type="submit"]').disabled=true;
   const waiting=appendBubble('agent','心境正在整理今天的小结…','waiting');
   try{const response=await fetch('/api/end',{method:'POST',credentials:'same-origin'});const data=await response.json();if(!response.ok)throw Error(data.error||'结束失败');state=data;render();}
@@ -80,7 +80,7 @@ async function sendText(text,fromRetry=false) {
     const last=$('#messages .bubble:last-child');const answer=last?.textContent||'';
     if(last?.classList.contains('agent')){last.textContent='';await reveal(last,answer);}
   }catch(error){waiting.remove();const failed=appendBubble('agent',`这条消息未成功送达：${error.message}。`,'failed');const retry=document.createElement('button');retry.type='button';retry.className='retry';retry.textContent='重试发送';retry.addEventListener('click',()=>{userBubble.remove();failed.remove();sendText(text,true);});failed.append(retry);}
-  finally{sending=false;const disabled=state.done||!state.modelReady;field.disabled=disabled;$('#chat-form button[type="submit"]').disabled=disabled;if(!disabled)field.focus();}
+  finally{sending=false;const disabled=state.done||state.safetyPaused||!state.modelReady;field.disabled=disabled;$('#chat-form button[type="submit"]').disabled=disabled;if(!disabled)field.focus();}
 }
 function submit(event) {event.preventDefault();const text=$('#message').value.trim();if(text)sendText(text);}
 $('#start').addEventListener('click',()=>{location.hash='session';showPage();});

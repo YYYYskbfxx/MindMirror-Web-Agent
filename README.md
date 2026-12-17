@@ -1,3 +1,5 @@
+<p align="center"><img src="images/icon.svg" alt="MindMirror 心境品牌图标" width="72"></p>
+
 # MindMirror 心境｜CBT 社交媒体反思 Agent 与八天对话练习
 
 **MindMirror（心境）** 是一个基于认知行为疗法（CBT）理念的八天社交媒体反思 Web Agent 原型，面向希望理解并调整社交媒体使用习惯的年轻用户。项目使用原生 HTML、CSS、JavaScript 与 Node.js，通过火山方舟 DeepSeek 模型完成多角色对话编排，支持每日反思、CBT 工具选择、阶段推进和历史旅程保存。
@@ -100,7 +102,7 @@ HOST=127.0.0.1
 
 - `data/` 保存敏感的个人反思内容，不应提交或公开。清理浏览器 Cookie 会失去原记录访问入口，换设备不会自动同步。
 - 正式公开部署前，需要受控数据库、明确用户身份、访问控制、数据删除机制和模型用量限制。
-- MindMirror 不是心理治疗、诊断或紧急支持服务，不承诺疗效。项目包含针对部分自伤关键词的暂停提示，但不能替代专业评估或危机干预。
+- MindMirror 不是心理治疗、诊断或紧急支持服务，不承诺疗效。命中部分自伤关键词后，服务端会保存 `safetyPaused` 状态并停止常规练习；只有用户主动点击“继续今天”才恢复。关键词规则不能识别所有风险，也不能替代专业评估或危机干预。
 - 项目依据项目方提供的研究初稿第 3.2–3.4 节及访谈、讨论组织流程；尚未取得原系统完整 Prompt，因此不能声称与原 Agent 完全一致。
 - CBT 工具资料记录于 [`knowledge.json`](knowledge.json)，参考 [NHS 思维记录练习](https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/thought-record/)与 [CCI Thought Diary 资源](https://cci.health.wa.gov.au/Resources/For-Clinicians/Anxiety)。
 

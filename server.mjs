@@ -48,11 +48,11 @@ async function getRecord(req,res) {
 function activeJourney(record) { return record.journeys.find(j=>j.id===record.activeJourneyId)||record.journeys.at(-1); }
 function current(record) {
   const journey=activeJourney(record),day=dayFor(journey),date=today();
-  if (!journey.sessions[date]) journey.sessions[date]={day,date,stage:0,focus:'从一件具体经历开始',tool:null,toolStatus:'none',toolTurns:0,done:false,messages:[{role:'assistant',content:introductions[phaseFor(day)],at:new Date().toISOString()}]};
+  if (!journey.sessions[date]) journey.sessions[date]={day,date,stage:0,focus:'从一件具体经历开始',tool:null,toolStatus:'none',toolTurns:0,done:false,safetyPaused:false,messages:[{role:'assistant',content:introductions[phaseFor(day)],at:new Date().toISOString()}]};
   return {journey,day,date,session:journey.sessions[date]};
 }
 function journeyList(record) { return record.journeys.map(j=>({id:j.id,startedOn:j.startedOn,active:j.id===record.activeJourneyId,dates:Object.keys(j.sessions).sort(),messageCount:Object.values(j.sessions).reduce((n,s)=>n+s.messages.filter(m=>m.role==='user').length,0)})).reverse(); }
-function publicState(record) { const {journey,day,date,session}=current(record); return {day,date,startedOn:journey.startedOn,phase:phaseFor(day),stage:session.stage,focus:session.focus||'从一件具体经历开始',tool:session.tool,toolStatus:session.toolStatus||'none',done:session.done,messages:session.messages,completedDates:Object.values(journey.sessions).filter(s=>s.done).map(s=>s.date),journeys:journeyList(record),modelReady:Boolean(process.env.ARK_API_KEY)}; }
+function publicState(record) { const {journey,day,date,session}=current(record); return {day,date,startedOn:journey.startedOn,phase:phaseFor(day),stage:session.stage,focus:session.focus||'从一件具体经历开始',tool:session.tool,toolStatus:session.toolStatus||'none',done:session.done,safetyPaused:session.safetyPaused===true,messages:session.messages,completedDates:Object.values(journey.sessions).filter(s=>s.done).map(s=>s.date),journeys:journeyList(record),modelReady:Boolean(process.env.ARK_API_KEY)}; }
 function json(res,status,data) { res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(data)); }
 function safety(input) { return /自杀|自伤|自残|伤害自己|不想活|活不下去|想死/.test(input); }
 function promptFor(state) {
@@ -124,13 +124,13 @@ async function handle(req,res) {
     if(pathname==='/api/session'&&req.method==='GET') { const state=publicState(record);await save(record);return json(res,200,state); }
     if(pathname==='/api/end'&&req.method==='POST') {
       const {day,session}=current(record);
-      if(session.done)return json(res,200,publicState(record));
+      if(session.done||session.safetyPaused)return json(res,200,publicState(record));
       const reply=await closeMessage(session,day);
       session.messages.push({role:'assistant',content:reply,at:new Date().toISOString()});
       session.done=true;await save(record);return json(res,200,publicState(record));
     }
     if(pathname==='/api/reopen'&&req.method==='POST') {
-      const {session}=current(record);session.done=false;await save(record);return json(res,200,publicState(record));
+      const {session}=current(record);session.done=false;session.safetyPaused=false;await save(record);return json(res,200,publicState(record));
     }
     if(pathname==='/api/journeys'&&req.method==='GET') return json(res,200,{journeys:journeyList(record)});
     if(pathname==='/api/journeys/new'&&req.method==='POST') {
@@ -149,8 +149,14 @@ async function handle(req,res) {
       let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>4000)return json(res,413,{error:'内容过长'});}
       let input;try{input=String(JSON.parse(raw).message||'').trim();}catch{return json(res,400,{error:'请求格式错误'});}
       if(!input||input.length>1500)return json(res,400,{error:'请输入不超过1500字的内容'});
-      const {day,session}=current(record);if(session.done)return json(res,409,{error:'今天的练习已经完成，明天会自动进入下一阶段。'});
-      if(safety(input)) {session.messages.push({role:'user',content:input,at:new Date().toISOString()},{role:'assistant',content:'听起来你现在很难受。请先联系身边可信任的人；如果有立即伤害自己的风险，请联系当地紧急支持。我们先暂停练习。',at:new Date().toISOString()});await save(record);return json(res,200,publicState(record));}
+      const {day,session}=current(record);
+      if(session.done)return json(res,409,{error:'今天的练习已经完成，明天会自动进入下一阶段。'});
+      if(session.safetyPaused)return json(res,409,{error:'常规练习已暂停。准备好继续时，请点击“继续今天”。'});
+      if(safety(input)) {
+        session.safetyPaused=true;
+        session.messages.push({role:'user',content:input,at:new Date().toISOString()},{role:'assistant',content:'听起来你现在很难受。请先联系身边可信任的人；如果有立即伤害自己的风险，请联系当地紧急支持。我们先暂停练习。',at:new Date().toISOString()});
+        await save(record);return json(res,200,publicState(record));
+      }
       try {
         const phase=phaseFor(day);
         const previous=Object.values(activeJourney(record).sessions).filter(s=>s.date!==session.date).sort((a,b)=>a.date.localeCompare(b.date)).slice(-7).flatMap(s=>s.messages.filter(m=>m.role==='user').slice(-3).map(m=>`${s.date}: ${m.content.slice(0,240)}`));
